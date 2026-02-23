@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Template Batch DocGen</title>
+  <style>
+    body{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:980px;margin:24px auto;padding:0 16px;background:#0b1020;color:#e8ecff}
+    h1{margin-bottom:8px} .muted{color:#a8b0d6}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    textarea,input{width:100%;box-sizing:border-box;background:#121933;color:#f4f6ff;border:1px solid #27315f;border-radius:8px;padding:10px}
+    textarea{min-height:180px} button{background:#5f7cff;color:#fff;border:none;padding:10px 14px;border-radius:8px;cursor:pointer}
+    .card{background:#111733;border:1px solid #263065;border-radius:12px;padding:14px}
+    pre{white-space:pre-wrap;background:#090f27;padding:10px;border-radius:8px;border:1px solid #24306f;max-height:300px;overflow:auto}
+    .row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1}
+  </style>
+</head>
+<body>
+  <h1>Template Batch DocGen</h1>
+  <p class="muted">把一份模板 + JSON 数组数据，批量生成文档文本。占位符格式：<code>{{name}}</code></p>
+  <div class="grid">
+    <div class="card">
+      <h3>1) 模板</h3>
+      <textarea id="tpl"># {{company}} 合同草稿
+甲方：{{company}}
+联系人：{{owner}}
+金额：{{amount}} 元
+到期：{{deadline}}
+</textarea>
+      <h3>2) JSON 数组数据</h3>
+      <textarea id="data">[
+  {"company":"晨星科技","owner":"王小明","amount":"12000","deadline":"2026-03-01"},
+  {"company":"海风工作室","owner":"李小雨","amount":"6800","deadline":"2026-03-15"}
+]</textarea>
+      <div class="row">
+        <button id="run">生成</button>
+        <button id="download">下载全部 .txt（zip）</button>
+      </div>
+      <p id="err" class="muted"></p>
+    </div>
+    <div class="card">
+      <h3>输出预览</h3>
+      <pre id="out">点击“生成”</pre>
+    </div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script>
+    const $ = (id)=>document.getElementById(id);
+    let generated = [];
+    function render(template,obj){
+      return template.replace(/\{\{\s*([\w.-]+)\s*\}\}/g,(_,k)=> obj[k] ?? "");
+    }
+    $('run').onclick = ()=>{
+      $('err').textContent='';
+      try{
+        const tpl=$('tpl').value;
+        const arr=JSON.parse($('data').value);
+        if(!Array.isArray(arr)) throw new Error('数据必须是 JSON 数组');
+        generated = arr.map((row,i)=>({name:`doc_${i+1}.txt`,content:render(tpl,row)}));
+        $('out').textContent = generated.map((d,i)=>`--- ${d.name} ---\n${d.content}`).join('\n\n');
+      }catch(e){$('err').textContent='错误：'+e.message}
+    }
+    $('download').onclick = async ()=>{
+      if(!generated.length){$('err').textContent='请先生成';return;}
+      const zip = new JSZip();
+      generated.forEach(f=>zip.file(f.name,f.content));
+      const blob = await zip.generateAsync({type:'blob'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'batch_docs.zip';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+  </script>
+</body>
+</html>

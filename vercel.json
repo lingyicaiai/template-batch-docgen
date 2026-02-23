@@ -1,0 +1,9 @@
+{
+  "version": 2,
+  "name": "template-batch-docgen",
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "routes": [
+    {"src": "/", "dest": "/index.html"}
+  ]
+}
